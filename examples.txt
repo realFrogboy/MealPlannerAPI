@@ -1,0 +1,213 @@
+# Typical usage scenario for Meal Planner API.
+# Run the server first: uv run uvicorn app.main:app --reload
+
+BASE_URL="http://localhost:8000"
+
+# ---------------------------------------------------------------------------
+# 1. Auth
+# ---------------------------------------------------------------------------
+
+curl -X POST $BASE_URL/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email": "alex@example.com", "password": "secret123"}'
+
+# Save the token to a variable for all subsequent requests
+TOKEN=$(curl -s -X POST $BASE_URL/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email": "alex@example.com", "password": "secret123"}' \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+
+echo "Token: $TOKEN"
+
+# ---------------------------------------------------------------------------
+# 2. Create recipes
+# ---------------------------------------------------------------------------
+
+# Breakfast 1
+curl -X POST $BASE_URL/recipes/ \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Oatmeal with berries",
+    "meal_type": "breakfast",
+    "calories": 350,
+    "protein": 12.0,
+    "fat": 6.0,
+    "carbs": 60.0,
+    "prep_time": 10,
+    "ingredients": [
+      {"name": "oats", "amount": 100, "unit": "g"},
+      {"name": "blueberries", "amount": 50, "unit": "g"},
+      {"name": "milk", "amount": 200, "unit": "ml"}
+    ]
+  }'
+
+# Breakfast 2
+curl -X POST $BASE_URL/recipes/ \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Scrambled eggs",
+    "meal_type": "breakfast",
+    "calories": 300,
+    "protein": 20.0,
+    "fat": 18.0,
+    "carbs": 5.0,
+    "prep_time": 10,
+    "ingredients": [
+      {"name": "eggs", "amount": 3, "unit": "pcs"},
+      {"name": "butter", "amount": 10, "unit": "g"}
+    ]
+  }'
+
+# Lunch 1
+curl -X POST $BASE_URL/recipes/ \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Chicken soup",
+    "meal_type": "lunch",
+    "calories": 450,
+    "protein": 35.0,
+    "fat": 12.0,
+    "carbs": 30.0,
+    "prep_time": 40,
+    "ingredients": [
+      {"name": "chicken breast", "amount": 200, "unit": "g"},
+      {"name": "carrots", "amount": 80, "unit": "g"},
+      {"name": "potatoes", "amount": 100, "unit": "g"}
+    ]
+  }'
+
+# Lunch 2
+curl -X POST $BASE_URL/recipes/ \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Pasta with tomato sauce",
+    "meal_type": "lunch",
+    "calories": 520,
+    "protein": 18.0,
+    "fat": 10.0,
+    "carbs": 85.0,
+    "prep_time": 25,
+    "ingredients": [
+      {"name": "pasta", "amount": 150, "unit": "g"},
+      {"name": "tomato sauce", "amount": 100, "unit": "g"},
+      {"name": "parmesan", "amount": 20, "unit": "g"}
+    ]
+  }'
+
+# Dinner 1
+curl -X POST $BASE_URL/recipes/ \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Salmon with vegetables",
+    "meal_type": "dinner",
+    "calories": 520,
+    "protein": 40.0,
+    "fat": 22.0,
+    "carbs": 20.0,
+    "prep_time": 30,
+    "ingredients": [
+      {"name": "salmon fillet", "amount": 200, "unit": "g"},
+      {"name": "broccoli", "amount": 150, "unit": "g"},
+      {"name": "olive oil", "amount": 15, "unit": "ml"}
+    ]
+  }'
+
+# Dinner 2
+curl -X POST $BASE_URL/recipes/ \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Beef stir fry with rice",
+    "meal_type": "dinner",
+    "calories": 610,
+    "protein": 38.0,
+    "fat": 18.0,
+    "carbs": 65.0,
+    "prep_time": 35,
+    "ingredients": [
+      {"name": "beef", "amount": 180, "unit": "g"},
+      {"name": "rice", "amount": 150, "unit": "g"},
+      {"name": "soy sauce", "amount": 20, "unit": "ml"}
+    ]
+  }'
+
+# ---------------------------------------------------------------------------
+# 3. Browse and edit recipes
+# ---------------------------------------------------------------------------
+
+# All recipes
+curl $BASE_URL/recipes/ \
+  -H "Authorization: Bearer $TOKEN"
+
+# Filter by meal type
+curl "$BASE_URL/recipes/?meal_type=breakfast" \
+  -H "Authorization: Bearer $TOKEN"
+
+# Filter by max prep time
+curl "$BASE_URL/recipes/?max_prep_time=25" \
+  -H "Authorization: Bearer $TOKEN"
+
+# Get recipe by ID
+curl $BASE_URL/recipes/1 \
+  -H "Authorization: Bearer $TOKEN"
+
+# Update recipe fields
+curl -X PATCH $BASE_URL/recipes/1 \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"calories": 370, "name": "Oatmeal with berries and honey"}'
+
+# Delete a recipe
+curl -X DELETE $BASE_URL/recipes/6 \
+  -H "Authorization: Bearer $TOKEN"
+
+# ---------------------------------------------------------------------------
+# 4. Generate meal plans
+# ---------------------------------------------------------------------------
+
+# Standard 7-day plan starting today
+curl -X POST $BASE_URL/meal-plans/generate \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "days": 7,
+    "target_calories": 2000,
+    "max_prep_time": 60
+  }'
+
+# 5-day plan with excluded ingredients and a specific start date
+curl -X POST $BASE_URL/meal-plans/generate \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "start_date": "2026-05-10",
+    "days": 5,
+    "target_calories": 1800,
+    "max_prep_time": 30,
+    "exclude_ingredients": ["milk", "parmesan"]
+  }'
+
+# ---------------------------------------------------------------------------
+# 5. Browse and manage meal plans
+# ---------------------------------------------------------------------------
+
+# List all plans (summary, no items)
+curl $BASE_URL/meal-plans/ \
+  -H "Authorization: Bearer $TOKEN"
+
+# Full plan with all items and recipes
+curl $BASE_URL/meal-plans/1 \
+  -H "Authorization: Bearer $TOKEN"
+
+# Per-day nutrition breakdown
+curl $BASE_URL/meal-plans/1/nutrition \
+  -H "Authorization: Bearer $TOKEN"
+
+# Delete a plan
+curl -X DELETE $BASE_URL/meal-plans/1 \
+  -H "Authorization: Bearer $TOKEN"
